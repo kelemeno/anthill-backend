@@ -225,3 +225,55 @@ function apply(engine: AnthillEngine, voter: string, body: Body) {
       throw new Error(`not rehearsed: ${body.fn}`);
   }
 }
+
+// More endorsements, for a demo that only had a few: each scripted person ends
+// up endorsing two to four people (three on average), and the ones added go
+// across the tree first (someone about a level up in a nearby branch) rather
+// than further up their own line, as people endorse whoever they know. Played
+// once, after the story, like it: through the same checks as a real
+// endorsement, nobody real acts or is endorsed, and the choice is the same on
+// every server (no randomness, just a hash). Returns how many it added.
+export function playMoreEndorsements(tree: OffchainTree, isReal: (id: string) => boolean): number {
+  const e = tree.engine;
+  const hash = (s: string) => {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  };
+  const line = (id: string) => {
+    const up = new Set<string>();
+    for (let p = e.parent(id); p !== address1 && up.size < 64; p = e.parent(p)) up.add(p);
+    return up;
+  };
+  const depth = (id: string) => line(id).size;
+  let added = 0;
+  const people = e.members().filter((id) => !isReal(id)).sort();
+  for (const id of people) {
+    const want = 2 + (hash(id) % 3);
+    let have = e.endorsing(id).length;
+    if (have >= want) continue;
+    const mine = line(id);
+    const level = depth(id) - 1;
+    const options = tree
+      .reach(id)
+      .filter((to) => !isReal(to))
+      .sort(
+        (a, b) =>
+          Number(mine.has(a)) - Number(mine.has(b)) ||
+          Math.abs(depth(a) - level) - Math.abs(depth(b) - level) ||
+          hash(id + a) - hash(id + b),
+      );
+    for (const to of options) {
+      if (have >= want) break;
+      try {
+        tree.execute(id, { fn: "addDagVote", args: { recipient: to, weight: "1" } });
+      } catch (err) {
+        if (err instanceof ActionError) continue;
+        throw err;
+      }
+      have++;
+      added++;
+    }
+  }
+  return added;
+}

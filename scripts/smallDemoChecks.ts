@@ -64,6 +64,20 @@ async function main() {
     assert.equal(g.community.joinPolicy, "closed");
     ok("15 people, Eli climbed above Ben, Omar left, Pia took his spot, closed");
 
+    // more endorsements (playMoreEndorsements): a few each, some across the tree
+    type Voted = Node & { sentDagVotes: { id: string }[] };
+    const voted = people as Voted[];
+    const line = (p: Voted) => {
+      const up = new Set<string>();
+      for (let at = g.nodes[p.sentTreeVote]; at && at.name !== ""; at = g.nodes[at.sentTreeVote]) up.add(at.id);
+      return up;
+    };
+    const total = voted.reduce((n, p) => n + p.sentDagVotes.length, 0);
+    const across = voted.reduce((n, p) => n + p.sentDagVotes.filter((v) => !line(p).has(v.id)).length, 0);
+    assert.ok(total / voted.length >= 2, `a few endorsements each (${total} for ${voted.length})`);
+    assert.ok(across >= 5, `some across the tree (${across})`);
+    ok(`${total} endorsements, ${across} of them across the tree`);
+
     const history = (await (await app.request(`/c/${SMALL_DEMO.id}/history`)).json()) as {
       steps: { nodes: { name: string }[] }[];
     };

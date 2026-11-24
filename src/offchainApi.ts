@@ -81,7 +81,7 @@ import {
   findRandomLeaf,
 } from "./dagProcessing";
 import type { AnthillEngine, EngineEvent, SeedGraph } from "./engine";
-import { playDemoStory } from "./demoStory";
+import { playDemoStory, playMoreEndorsements } from "./demoStory";
 import { playSmallDemo, SMALL_DEMO, SMALL_DEMO_BUILT } from "./smallDemo";
 import { type GoogleFlowAccount, type GoogleOptions, GoogleSignIn } from "./google";
 import {
@@ -140,6 +140,8 @@ const ACTIONS_PER_DAY = 500;
 const STEWARD_SAVES_PER_DAY = 50;
 // marks that the demo's story (demoStory.ts) has been played
 const DEMO_STORY = "demo-story-1";
+// and that both demos have had more endorsements added (playMoreEndorsements)
+const DEMO_ENDORSEMENTS = "demo-endorsements-1";
 // account exports per account and hour, and per client IP and hour (each
 // reads the whole log, and accounts cost nothing to make)
 const EXPORTS_PER_HOUR = 5;
@@ -1731,6 +1733,19 @@ export function offchainServer(
         const { name, description, visibility } = SMALL_DEMO;
         store.updateCommunity(SMALL_DEMO.id, { name, description, visibility, joinPolicy: "closed" });
         console.log("Built the small demo", missed.length > 0 ? `(steps that didn't happen: ${missed.join("; ")})` : "");
+      }
+      // More endorsements in both demos (once, after their stories), the same
+      // way.
+      if (!store.hasMigration(DEMO_ENDORSEMENTS)) {
+        store.markMigration(DEMO_ENDORSEMENTS);
+        const scratch = new Communities(store);
+        await scratch.load(async () => {});
+        for (const id of [DEMO.id, SMALL_DEMO.id]) {
+          const tree = scratch.get(id);
+          if (tree === undefined) continue;
+          const added = playMoreEndorsements(tree, (who) => store.user(who) !== undefined);
+          console.log(`Added ${added} endorsements to ${id}`);
+        }
       }
       const pending = FIXES.filter((fix) => !store.hasMigration(fix.id));
       if (pending.length > 0) {
