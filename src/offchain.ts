@@ -38,7 +38,7 @@ const MAX_DESCRIPTION = 280;
 const MAX_COMMUNITIES_PER_FOUNDER = 10;
 // Lowercase letters, digits and dashes, 3-32 long; used in URLs (/c/<id>).
 const COMMUNITY_ID = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
-const RESERVED_IDS = new Set(["admin", "api", "c", "demo", "new", "p", "invite", "settings", "www"]);
+const RESERVED_IDS = new Set(["admin", "api", "c", "demo", "mini-demo", "new", "p", "invite", "settings", "www"]);
 // The engine's sentinels, never a person: the contract lets you join or move
 // under its scratch node (whose sentTreeVote stays address1 after a move),
 // which would put you in a branch the root doesn't reach.

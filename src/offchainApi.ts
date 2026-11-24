@@ -82,6 +82,7 @@ import {
 } from "./dagProcessing";
 import type { AnthillEngine, EngineEvent, SeedGraph } from "./engine";
 import { playDemoStory } from "./demoStory";
+import { playSmallDemo, SMALL_DEMO, SMALL_DEMO_BUILT } from "./smallDemo";
 import { type GoogleFlowAccount, type GoogleOptions, GoogleSignIn } from "./google";
 import {
   clientIp,
@@ -385,6 +386,12 @@ export function offchainServer(
       console.log(`No account ${COMMONS_FOUNDER} (COMMONS_FOUNDER): anyone can start the commons`);
     }
     store.moveCommons({ ...DEMO, createdAt: new Date().toISOString() }, founder);
+  }
+  // The small demo (smallDemo.ts), wherever the big one is: made here, before
+  // the communities are read from the log, and built in start().
+  if (store.community(DEMO.id) !== undefined && store.community(SMALL_DEMO.id) === undefined && !store.hasMigration(SMALL_DEMO_BUILT)) {
+    console.log("Making the small demo community");
+    store.addCommunity({ ...SMALL_DEMO, createdAt: new Date().toISOString() });
   }
 
   // Until start() has rebuilt everything from the log, the trees hold only part
@@ -1711,6 +1718,19 @@ export function offchainServer(
           (id) => store.user(id) !== undefined,
         );
         console.log("Played the demo's story:", played, "actions");
+      }
+      // The small demo's story (once, in the community made above), the same
+      // way: its actions go to the log, and the load replays them. Then it's
+      // closed, like the big one.
+      if (store.community(SMALL_DEMO.id) !== undefined && !store.hasMigration(SMALL_DEMO_BUILT)) {
+        store.markMigration(SMALL_DEMO_BUILT);
+        const scratch = new Communities(store);
+        await scratch.load(async () => {});
+        const small = scratch.get(SMALL_DEMO.id)!;
+        const missed = small.engine.members().length > 0 ? ["it wasn't empty"] : playSmallDemo(small, (under) => small.createAdminInvite(under).code);
+        const { name, description, visibility } = SMALL_DEMO;
+        store.updateCommunity(SMALL_DEMO.id, { name, description, visibility, joinPolicy: "closed" });
+        console.log("Built the small demo", missed.length > 0 ? `(steps that didn't happen: ${missed.join("; ")})` : "");
       }
       const pending = FIXES.filter((fix) => !store.hasMigration(fix.id));
       if (pending.length > 0) {
