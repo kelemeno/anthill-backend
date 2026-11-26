@@ -381,6 +381,17 @@ export function offchainServer(
     console.log("Seeding a new tree from", snapshotPath);
     store.setSeed(readSnapshot().graph);
   }
+  // The seed in the log keeps the names it was made with; the snapshot's win
+  // (they're the same people, and its history, which the replay starts with,
+  // uses them): so a demo person renamed there (the root, once "Satoshi") is
+  // renamed in every step, with no rename of their own in the history.
+  if (store.seed !== undefined) {
+    const names = readSnapshot().graph.dict;
+    for (const [id, node] of Object.entries(store.seed.dict)) {
+      const name = names[id]?.name;
+      if (name !== undefined && name !== node.name) node.name = name;
+    }
+  }
   if (store.seed !== undefined && store.originalCommunity === DEFAULT_COMMUNITY) {
     console.log("Moving the seeded tree to the demo community; the commons starts empty");
     const founder = store.user(COMMONS_FOUNDER) !== undefined ? COMMONS_FOUNDER : "";

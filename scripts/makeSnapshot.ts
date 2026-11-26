@@ -37,7 +37,7 @@ const NAMES = [
 
 const addr = (n: number): string => `0x${n.toString(16).padStart(40, "0")}`;
 const nameFor = (i: number): string =>
-  i === 0 ? "Satoshi" : NAMES[i % NAMES.length] + (i >= NAMES.length ? ` ${i}` : "");
+  i === 0 ? "Rosa" : NAMES[i % NAMES.length] + (i >= NAMES.length ? ` ${i}` : "");
 
 const dag = {} as GraphData;
 resetIntermediate(dag);
@@ -48,7 +48,7 @@ const ROOT = addr(2);
 dag.rootId = ROOT;
 dag.dict[ROOT] = {
   id: ROOT,
-  name: "Satoshi",
+  name: "Rosa",
   totalWeight: 0n,
   currentRep: 0n,
   depth: 0,
